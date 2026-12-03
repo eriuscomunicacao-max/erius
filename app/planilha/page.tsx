@@ -50,10 +50,14 @@ function CropMarks({ children }: { children: React.ReactNode }) {
 // ====== AJUSTE AQUI ======
 const PRECO_NUM = 19.9;
 const TAXA = 0.99; // taxa de serviço que o checkout da Cakto soma. Se a Cakto passar a absorver, troque por 0.
-const SUPORTE_WHATSAPP = ""; // só números com DDI, ex.: "5514999999999" (vazio = não mostra)
+const SUPORTE_WHATSAPP = "5519990013719"; // só números com DDI
 const SUPORTE_EMAIL = ""; // ex.: "suporte@seudominio.com" (vazio = não mostra)
+const INSTAGRAM_URL = "https://www.instagram.com/erius.comunicacao.visual/";
+const NOME_GRAFICA = "Erius Comunicação Visual";
+// Logo da gráfica. Salve o arquivo em /public/erius-logo.jpg (vazio = o bloco "Feita por quem está no balcão" some).
+const LOGO_URL = "/erius-logo.jpg";
 const VIDEO_URL = ""; // link de EMBED do vídeo da planilha, ex.: "https://www.youtube.com/embed/XXXX" (vazio = não mostra a seção)
-const APP_URL = "https://orcagrafica.vercel.app/cadastro";
+const APP_URL = "https://orcagrafica.vercel.app/cadastro?src=planilha";
 // Depoimentos REAIS e autorizados. Enquanto a lista estiver vazia, a seção não aparece. Não invente.
 const DEPOIMENTOS: { texto: string; nome: string; negocio: string }[] = [];
 // =========================
@@ -65,12 +69,7 @@ const TAXA_TXT = TAXA > 0 ? `+ ${brl(TAXA)} de taxa do checkout · total ${TOTAL
 const TEM_SUPORTE = !!(SUPORTE_WHATSAPP || SUPORTE_EMAIL);
 
 const IMG = "https://vsnmypreyzzvldbbrdiz.supabase.co/storage/v1/object/public/planilhas/";
-const img = {
-  hero: IMG + "HERO.PNG",
-  orcamento: IMG + "orcamento.png",
-  cobranca: IMG + "cobranca.png",
-  total: IMG + "total.png",
-};
+const OG_IMAGE = IMG + "HERO.PNG";
 
 export const metadata: Metadata = {
   title: "Planilha para gráfica e comunicação visual | Orçamento, cobrança e lucro",
@@ -79,9 +78,193 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Planilha para gráfica e comunicação visual",
     description: "Orçamento, pedidos, cobrança, caixa e lucro do mês num lugar só.",
-    images: [img.hero],
+    images: [OG_IMAGE],
   },
 };
+
+/* ------------------------------------------------------------------ */
+/* Telas de planilha desenhadas em código (valores de exemplo)         */
+/* ------------------------------------------------------------------ */
+
+/** Moldura de janela de planilha, com abas. */
+function Janela({ abas, ativa, label, children }: { abas: string[]; ativa: string; label: string; children: React.ReactNode }) {
+  return (
+    <div role="img" aria-label={label} className="overflow-hidden rounded-xl border border-slate-300 bg-white text-left shadow-xl">
+      <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-100 px-3 py-2" aria-hidden="true">
+        <span className="h-2.5 w-2.5 rounded-full bg-[#EC008C]" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#FFD500]" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#00AEEF]" />
+        <span className="ml-2 truncate text-xs font-medium text-slate-600">Planilha OrçaGrafica</span>
+      </div>
+      <div className="flex gap-1 overflow-hidden border-b border-slate-200 bg-slate-50 px-2 pt-2" aria-hidden="true">
+        {abas.map((a) => (
+          <span
+            key={a}
+            className={`whitespace-nowrap rounded-t-md px-3 py-1.5 text-[11px] font-semibold ${
+              a === ativa ? "border border-b-0 border-slate-200 bg-white text-[#076E99]" : "text-slate-500"
+            }`}
+          >
+            {a}
+          </span>
+        ))}
+      </div>
+      <div aria-hidden="true" className="p-3 sm:p-4">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const ABAS = ["Painel", "Orçamento", "Pedidos", "Cobrança", "Caixa", "Lucro"];
+
+const STATUS: Record<string, string> = {
+  Pago: "bg-green-100 text-green-700",
+  Parcial: "bg-amber-100 text-amber-700",
+  "Não pago": "bg-red-100 text-red-700",
+};
+
+/** Lista de cobrança, ordenada pelo maior saldo. */
+function MockCobranca() {
+  const linhas = [
+    { cli: "Padaria Central", ped: "#0012", total: "R$ 1.850,00", pago: "R$ 0,00", saldo: "R$ 1.850,00", st: "Não pago" },
+    { cli: "Auto Peças Silva", ped: "#0015", total: "R$ 2.400,00", pago: "R$ 1.200,00", saldo: "R$ 1.200,00", st: "Parcial" },
+    { cli: "Studio Bella", ped: "#0018", total: "R$ 980,00", pago: "R$ 490,00", saldo: "R$ 490,00", st: "Parcial" },
+    { cli: "Clínica Sorriso", ped: "#0009", total: "R$ 640,00", pago: "R$ 640,00", saldo: "R$ 0,00", st: "Pago" },
+  ];
+  return (
+    <Janela abas={ABAS} ativa="Cobrança" label="Exemplo da aba Cobrança: lista de clientes com saldo em aberto">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-bold text-slate-900">Lista de cobrança</span>
+        <span className="rounded-md bg-red-50 px-2 py-1 text-xs font-semibold text-red-700">Total a receber: R$ 3.540,00</span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[480px] border-collapse text-xs">
+          <thead>
+            <tr className="bg-[#1A1A1A] text-white">
+              {["Cliente", "Pedido", "Total", "Pago", "Saldo", "Status"].map((h) => (
+                <th key={h} className="px-2 py-2 text-left font-semibold">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((l, i) => (
+              <tr key={l.ped} className={i % 2 ? "bg-slate-50" : "bg-white"}>
+                <td className="px-2 py-2 font-medium text-slate-800">{l.cli}</td>
+                <td className="px-2 py-2 text-slate-600">{l.ped}</td>
+                <td className="px-2 py-2 text-slate-600">{l.total}</td>
+                <td className="px-2 py-2 text-slate-600">{l.pago}</td>
+                <td className={`px-2 py-2 font-bold ${l.saldo === "R$ 0,00" ? "text-slate-500" : "text-red-600"}`}>{l.saldo}</td>
+                <td className="px-2 py-2">
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS[l.st]}`}>{l.st}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Janela>
+  );
+}
+
+/** Faturamento, despesas e lucro dos últimos meses. */
+function MockLucro() {
+  const meses = [
+    { m: "Jul", f: 62, d: 44 },
+    { m: "Ago", f: 70, d: 47 },
+    { m: "Set", f: 66, d: 49 },
+    { m: "Out", f: 78, d: 50 },
+    { m: "Nov", f: 84, d: 52 },
+    { m: "Dez", f: 90, d: 55 },
+  ];
+  const cards = [
+    { t: "Faturamento", v: "R$ 18.400", c: "border-t-[#00AEEF]" },
+    { t: "Despesas", v: "R$ 11.250", c: "border-t-[#EC008C]" },
+    { t: "Lucro", v: "R$ 7.150", c: "border-t-[#FFD500]" },
+    { t: "Margem", v: "38,9%", c: "border-t-[#1A1A1A]" },
+  ];
+  return (
+    <Janela abas={ABAS} ativa="Lucro" label="Exemplo da aba Faturamento e Lucro: totais do mês e gráfico dos últimos meses">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {cards.map((c) => (
+          <div key={c.t} className={`rounded-md border border-slate-200 border-t-4 ${c.c} bg-white p-2`}>
+            <div className="text-[10px] text-slate-500">{c.t}</div>
+            <div className="text-sm font-extrabold text-slate-900">{c.v}</div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex h-36 items-end justify-between gap-2 border-b border-slate-200 px-1">
+        {meses.map((x) => (
+          <div key={x.m} className="flex flex-1 flex-col items-center gap-1">
+            <div className="flex h-28 w-full items-end justify-center gap-1">
+              <span className="w-1/2 max-w-[18px] rounded-t bg-[#00AEEF]" style={{ height: `${x.f}%` }} />
+              <span className="w-1/2 max-w-[18px] rounded-t bg-[#EC008C]" style={{ height: `${x.d}%` }} />
+            </div>
+            <span className="text-[10px] text-slate-500">{x.m}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex gap-4 text-[10px] text-slate-600">
+        <span className="flex items-center gap-1">
+          <i className="h-2 w-2 rounded-sm bg-[#00AEEF]" /> Faturamento
+        </span>
+        <span className="flex items-center gap-1">
+          <i className="h-2 w-2 rounded-sm bg-[#EC008C]" /> Despesas
+        </span>
+      </div>
+    </Janela>
+  );
+}
+
+/** Orçamento pronto para imprimir. */
+function MockOrcamento() {
+  const itens = [
+    { d: "Banner em lona 1x2 m", q: "3 un · 2 m² cada", v: "R$ 540,00" },
+    { d: "Cartão de visita 4x4 cores", q: "1 milheiro", v: "R$ 190,00" },
+    { d: "Adesivo vinil com recorte", q: "4,5 m²", v: "R$ 382,50" },
+  ];
+  return (
+    <Janela abas={ABAS} ativa="Orçamento" label="Exemplo de orçamento pronto para imprimir, calculado por m², milheiro e unidade">
+      <div className="rounded-md border border-slate-300 bg-white p-3">
+        <div className="flex items-start justify-between border-b border-slate-200 pb-2">
+          <div>
+            <div className="text-sm font-extrabold text-slate-900">ORÇAMENTO #0042</div>
+            <div className="text-[10px] text-slate-500">Sua Gráfica · seu contato aqui</div>
+          </div>
+          <div className="text-right text-[10px] text-slate-500">
+            Validade: 7 dias
+            <br />
+            Prazo: 3 dias úteis
+          </div>
+        </div>
+        <div className="mt-2 text-[11px] text-slate-600">Cliente: Padaria Central</div>
+        <table className="mt-2 w-full border-collapse text-[11px]">
+          <thead>
+            <tr className="bg-[#1A1A1A] text-white">
+              <th className="px-2 py-1.5 text-left font-semibold">Item</th>
+              <th className="px-2 py-1.5 text-left font-semibold">Quantidade</th>
+              <th className="px-2 py-1.5 text-right font-semibold">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {itens.map((i, k) => (
+              <tr key={i.d} className={k % 2 ? "bg-slate-50" : "bg-white"}>
+                <td className="px-2 py-1.5 font-medium text-slate-800">{i.d}</td>
+                <td className="px-2 py-1.5 text-slate-600">{i.q}</td>
+                <td className="px-2 py-1.5 text-right text-slate-800">{i.v}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-2">
+          <span className="text-[10px] text-slate-500">Pagamento: 50% de sinal + 50% na entrega</span>
+          <span className="rounded bg-[#FFD500] px-2 py-1 text-xs font-extrabold text-[#1A1A1A]">Total R$ 1.112,50</span>
+        </div>
+      </div>
+    </Janela>
+  );
+}
 
 const problemas = [
   { t: "O cliente pede o preço de novo", d: "E ninguém acha o valor que foi combinado no WhatsApp." },
@@ -92,28 +275,25 @@ const problemas = [
 
 const blocos = [
   {
+    tag: "COBRANÇA",
+    titulo: "Descubra em 1 minuto quem ainda te deve e quanto",
+    texto: "Cada pagamento abate do pedido. O que sobrou aparece numa lista, do maior saldo pro menor.",
+    itens: ["Status automático: Pago, Parcial ou Não pago", "Lista de cobrança ordenada pelo maior saldo", "Sinal e saldo registrados em linhas separadas", "Marca quando é cliente novo"],
+    tela: <MockCobranca />,
+  },
+  {
     tag: "LUCRO E CAIXA",
     titulo: "Saiba quanto realmente sobrou, mês a mês",
     texto: "Veja o que entrou, o que saiu e o lucro de cada mês, com o gráfico dos últimos 12 meses. Atualiza a cada pedido, pagamento e gasto que você lança.",
     itens: ["Faturamento, gastos, lucro e margem de cada mês", "Gráfico dos últimos 12 meses", "Painel com caixa atual e total a receber", "Comparação com o mês anterior"],
-    src: img.total,
-    alt: "Aba Faturamento e Lucro da planilha",
-  },
-  {
-    tag: "COBRANÇA",
-    titulo: "Pare de esquecer dinheiro na mão do cliente",
-    texto: "Cada pagamento abate do pedido. O que sobrou aparece numa lista, do maior saldo pro menor.",
-    itens: ["Status automático: Pago, Parcial ou Não pago", "Lista de cobrança ordenada pelo maior saldo", "Sinal e saldo registrados em linhas separadas", "Marca quando é cliente novo"],
-    src: img.cobranca,
-    alt: "Lista de cobrança com saldos em aberto",
+    tela: <MockLucro />,
   },
   {
     tag: "ORÇAMENTOS",
     titulo: "Orçamento pronto pra imprimir, com os seus preços",
     texto: "Cadastre seus produtos e preços uma vez. Depois é só escolher o item e a planilha calcula o valor por unidade, milheiro ou m².",
     itens: ["Funciona para produtos cobrados por m², milheiro, metro, hora ou unidade", "Prazo, forma de pagamento e validade no documento", "Imprime em A4 com nome e contato da sua gráfica", "Orçamento aprovado vira pedido na própria planilha"],
-    src: img.orcamento,
-    alt: "Orçamento pronto pra imprimir feito na planilha",
+    tela: <MockOrcamento />,
   },
 ];
 
@@ -169,21 +349,35 @@ const faq = [
 ];
 
 function Suporte({ className = "" }: { className?: string }) {
-  if (!TEM_SUPORTE) return null;
+  if (!TEM_SUPORTE && !INSTAGRAM_URL) return null;
+  const itens: React.ReactNode[] = [];
+  if (SUPORTE_WHATSAPP)
+    itens.push(
+      <a key="w" href={`https://wa.me/${SUPORTE_WHATSAPP}`} className="text-[#0A86BD] underline">
+        WhatsApp
+      </a>,
+    );
+  if (SUPORTE_EMAIL)
+    itens.push(
+      <a key="e" href={`mailto:${SUPORTE_EMAIL}`} className="text-[#0A86BD] underline">
+        {SUPORTE_EMAIL}
+      </a>,
+    );
+  if (INSTAGRAM_URL)
+    itens.push(
+      <a key="i" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="text-[#0A86BD] underline">
+        Instagram
+      </a>,
+    );
   return (
     <p className={className}>
-      Suporte:{" "}
-      {SUPORTE_WHATSAPP && (
-        <a href={`https://wa.me/${SUPORTE_WHATSAPP}`} className="text-[#0A86BD] underline">
-          WhatsApp
-        </a>
-      )}
-      {SUPORTE_WHATSAPP && SUPORTE_EMAIL && " · "}
-      {SUPORTE_EMAIL && (
-        <a href={`mailto:${SUPORTE_EMAIL}`} className="text-[#0A86BD] underline">
-          {SUPORTE_EMAIL}
-        </a>
-      )}
+      Fale com a gente:{" "}
+      {itens.map((n, i) => (
+        <span key={i}>
+          {i > 0 && " · "}
+          {n}
+        </span>
+      ))}
     </p>
   );
 }
@@ -217,6 +411,9 @@ export default function Planilha() {
           <p className="mx-auto mt-4 max-w-xl text-slate-600">
             Orçamentos, pedidos, cobranças, caixa e lucro da sua gráfica numa planilha pronta pra usar. Sem mensalidade e sem instalar nada.
           </p>
+          <p className="mx-auto mt-3 max-w-xl text-sm font-medium text-slate-800">
+            Criada por um dono de gráfica de comunicação visual, a partir do que ele vive no balcão.
+          </p>
           <div className="mt-7 flex flex-col items-center gap-2">
             <Cta className="w-full max-w-md text-center text-base">Quero organizar minha gráfica por {PRECO}</Cta>
             <span className="text-xs text-slate-600">Pagamento único · Pix ou cartão · sem mensalidade</span>
@@ -226,7 +423,7 @@ export default function Planilha() {
         </div>
         <div className="mx-auto mt-10 max-w-4xl">
           <CropMarks>
-            <img src={img.hero} alt="Planilha de gestão para gráficas" className="w-full rounded-lg border border-slate-200 shadow-xl" />
+            <MockCobranca />
           </CropMarks>
           <p className="mt-2 text-[11px] text-slate-500">A interface acima é ilustrativa, com valores de exemplo. Você recebe a planilha editável com todas as abas e fórmulas.</p>
         </div>
@@ -276,15 +473,29 @@ export default function Planilha() {
                 ))}
               </ul>
             </div>
-            <div>
-              <img src={b.src} alt={b.alt} loading="lazy" className="w-full rounded-xl border border-slate-200 shadow-lg" />
-            </div>
+            <div>{b.tela}</div>
           </div>
         ))}
         <div className="text-center">
           <Cta className="w-full max-w-md text-center text-base">Quero a planilha por {PRECO}</Cta>
         </div>
       </section>
+
+      {/* quem criou (só aparece se LOGO_URL estiver preenchido) */}
+      {LOGO_URL && (
+        <section className="mx-auto mt-16 max-w-4xl px-4">
+          <div className="grid items-center gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-[200px_1fr]">
+            <img src={LOGO_URL} alt={`Logo da ${NOME_GRAFICA}`} width={200} height={200} loading="lazy" className="mx-auto h-40 w-40 rounded-xl border border-slate-200 object-cover md:h-48 md:w-48" />
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">Feita por quem está no balcão todo dia</h2>
+              <p className="mt-3 text-slate-600">
+                Esta planilha vem da rotina da {NOME_GRAFICA}, uma gráfica de comunicação visual: orçamento, cobrança de saldo e conta do mês no dia a dia. Ficou ruim de controlar no caderno e no WhatsApp, então virou planilha.
+              </p>
+              <Suporte className="mt-3 text-sm text-slate-600" />
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* o que você recebe */}
       <section className="mt-16 border-y border-slate-200 bg-white">
