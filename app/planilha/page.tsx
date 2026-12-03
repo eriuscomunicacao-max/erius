@@ -89,18 +89,18 @@ export const metadata: Metadata = {
 /** Moldura de janela de planilha, com abas. */
 function Janela({ abas, ativa, label, children }: { abas: string[]; ativa: string; label: string; children: React.ReactNode }) {
   return (
-    <div role="img" aria-label={label} className="overflow-hidden rounded-xl border border-slate-300 bg-white text-left shadow-xl">
+    <div role="img" aria-label={label} className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-300 bg-white text-left shadow-xl">
       <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-100 px-3 py-2" aria-hidden="true">
         <span className="h-2.5 w-2.5 rounded-full bg-[#EC008C]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#FFD500]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#00AEEF]" />
         <span className="ml-2 truncate text-xs font-medium text-slate-600">Planilha OrçaGrafica</span>
       </div>
-      <div className="flex gap-1 overflow-hidden border-b border-slate-200 bg-slate-50 px-2 pt-2" aria-hidden="true">
+      <div className="flex gap-0.5 overflow-hidden border-b border-slate-200 bg-slate-50 px-2 pt-2 sm:gap-1" aria-hidden="true">
         {abas.map((a) => (
           <span
             key={a}
-            className={`whitespace-nowrap rounded-t-md px-3 py-1.5 text-[11px] font-semibold ${
+            className={`whitespace-nowrap rounded-t-md px-1.5 py-1.5 text-[10px] font-semibold sm:px-3 sm:text-[11px] ${
               a === ativa ? "border border-b-0 border-slate-200 bg-white text-[#076E99]" : "text-slate-500"
             }`}
           >
@@ -137,12 +137,15 @@ function MockCobranca() {
         <span className="text-sm font-bold text-slate-900">Lista de cobrança</span>
         <span className="rounded-md bg-red-50 px-2 py-1 text-xs font-semibold text-red-700">Total a receber: R$ 3.540,00</span>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[480px] border-collapse text-xs">
+      <div className="max-w-full">
+        <table className="w-full border-collapse text-xs">
           <thead>
             <tr className="bg-[#1A1A1A] text-white">
               {["Cliente", "Pedido", "Total", "Pago", "Saldo", "Status"].map((h) => (
-                <th key={h} className="px-2 py-2 text-left font-semibold">
+                <th
+                  key={h}
+                  className={`px-2 py-2 text-left font-semibold ${["Pedido", "Total", "Pago"].includes(h) ? "hidden sm:table-cell" : ""}`}
+                >
                   {h}
                 </th>
               ))}
@@ -152,9 +155,9 @@ function MockCobranca() {
             {linhas.map((l, i) => (
               <tr key={l.ped} className={i % 2 ? "bg-slate-50" : "bg-white"}>
                 <td className="px-2 py-2 font-medium text-slate-800">{l.cli}</td>
-                <td className="px-2 py-2 text-slate-600">{l.ped}</td>
-                <td className="px-2 py-2 text-slate-600">{l.total}</td>
-                <td className="px-2 py-2 text-slate-600">{l.pago}</td>
+                <td className="hidden px-2 py-2 text-slate-600 sm:table-cell">{l.ped}</td>
+                <td className="hidden px-2 py-2 text-slate-600 sm:table-cell">{l.total}</td>
+                <td className="hidden px-2 py-2 text-slate-600 sm:table-cell">{l.pago}</td>
                 <td className={`px-2 py-2 font-bold ${l.saldo === "R$ 0,00" ? "text-slate-500" : "text-red-600"}`}>{l.saldo}</td>
                 <td className="px-2 py-2">
                   <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS[l.st]}`}>{l.st}</span>
@@ -384,7 +387,7 @@ function Suporte({ className = "" }: { className?: string }) {
 
 export default function Planilha() {
   return (
-    <main className="min-h-screen bg-[#F7F9FC] pb-20 text-slate-700 md:pb-0">
+    <main className="min-h-screen overflow-x-clip bg-[#F7F9FC] pb-20 text-slate-700 md:pb-0">
       <PlanilhaTracking />
 
       {/* topo */}
@@ -459,8 +462,8 @@ export default function Planilha() {
       <section className="mx-auto max-w-6xl space-y-16 px-4 py-6">
         <h2 className="text-center text-2xl font-bold text-slate-900 md:text-3xl">Uma visão simples do que está acontecendo na sua gráfica</h2>
         {blocos.map((b, i) => (
-          <div key={b.tag} className={`grid items-center gap-8 md:grid-cols-2 ${i % 2 ? "md:[&>div:first-child]:order-2" : ""}`}>
-            <div>
+          <div key={b.tag} className={`grid grid-cols-[minmax(0,1fr)] items-center gap-8 md:grid-cols-2 ${i % 2 ? "md:[&>div:first-child]:order-2" : ""}`}>
+            <div className="min-w-0">
               <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold tracking-wider ${CMYK[i % 3].bg} ${CMYK[i % 3].txt}`}>{b.tag}</span>
               <h3 className="mt-2 text-2xl font-bold text-slate-900">{b.titulo}</h3>
               <p className="mt-3 text-slate-600">{b.texto}</p>
@@ -473,7 +476,7 @@ export default function Planilha() {
                 ))}
               </ul>
             </div>
-            <div>{b.tela}</div>
+            <div className="min-w-0">{b.tela}</div>
           </div>
         ))}
         <div className="text-center">
