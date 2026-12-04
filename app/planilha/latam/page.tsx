@@ -550,10 +550,15 @@ export default function Latam() {
             <div className="text-xs text-slate-500">pago único · solo US$ {COMBO_PRECIO_NUM - PRECIO_NUM} más que la planilla sola</div>
             <ul className="mt-5 space-y-2 text-sm text-slate-700">
               {[
-                "Todo lo de la planilla",
-                "Asesor de Dinero ya integrado: usa los cobros que registras en Pagos",
-                "Divide cada cobro en 4 sobres: material, publicidad, tu sueldo y caja",
-                "Te avisa cuando un sobre queda corto o en negativo",
+                "Todo lo de la planilla: presupuestos, pedidos, cobranza, caja y utilidad",
+                "Asesor de Dinero ya integrado: usa los cobros que registras en Pagos, sin escribir nada dos veces",
+                "Divide cada cobro en 4 sobres: material, publicidad, tu sueldo y la caja de la empresa",
+                "Tú eliges el % de cada sobre (por ejemplo 30/20/30/20) y todo se recalcula solo",
+                "Separa el dinero de tu casa del de tu taller: sabes cuánto puedes sacar sin descapitalizar el negocio",
+                "Registro de retiros por sobre: cuánto entró, cuánto sacaste y cuánto queda, del mes y acumulado",
+                "Semáforo de avisos: te alerta cuando un sobre queda corto o en negativo",
+                "Mide cuánto vendes por cada $1 que inviertes en publicidad",
+                "Opción de apartar un % para impuestos antes de repartir",
                 "Informe mensual listo para imprimir o guardar en PDF",
               ].map((i) => (
                 <li key={i} className="flex gap-2">
