@@ -23,4 +23,4 @@ export const INSTAGRAM_URL = ""; // vacío = no se muestra el enlace
 export const NOMBRE_NEGOCIO = "Erius Comunicación Visual";
 export const LOGO_URL = "/erius-logo.jpg";
 
-export const PIXEL_ID = "2196104277799468";
+export const PIXEL_ID = "2187028328728022"; // Pixel LATAM (isolado do BR 1365761865397737)
