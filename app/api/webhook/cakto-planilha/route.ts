@@ -1,78 +1,118 @@
-import { NextResponse } from "next/server";
-import crypto from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { timingSafeEqual } from "crypto";
+import { enviarCapi } from "@/lib/meta-capi";
+import { adminDb } from "@/lib/supabase-admin";
+import { CLICK_RE, PLANILHA } from "@/lib/planilha-produto";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Variáveis de ambiente (Vercel):
-//   CAKTO_SECRET_PLANILHA_LATAM  -> secret do webhook criado na Cakto
-//   META_CAPI_TOKEN              -> token da API de Conversões do Meta (opcional; sem ele só registra no log)
-const SECRET = process.env.CAKTO_SECRET_PLANILHA_LATAM ?? "";
-const PIXEL_ID = process.env.META_PIXEL_ID ?? "2196104277799468";
-const CAPI_TOKEN = process.env.META_CAPI_TOKEN ?? "";
-
-// Produtos principais do teste LATAM (planilla US$10 e combo US$12)
-const PRODUTOS = new Set([
-  "efac5f60-2f94-48a3-8af0-57b3b4b1160a",
-  "84d6dacf-f37a-4e52-bb9d-0c76f3d5efb9",
-]);
-
-function igual(a: unknown, b: string) {
-  if (!b || typeof a !== "string") return false;
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && crypto.timingSafeEqual(x, y);
+// Cakto não assina o payload: o segredo vem DENTRO do corpo (body.secret) e é diferente em cada webhook.
+// CAKTO_SECRET_PLANILHA aceita 1 secret ou vários separados por vírgula.
+function secretsConfigurados() {
+  return (process.env.CAKTO_SECRET_PLANILHA ?? "")
+    .split(",")
+    .map((s) => s.trim().replace(/^["']|["']$/g, ""))
+    .filter((s) => s.length >= 8);
 }
 
-const sha256 = (v: string) => crypto.createHash("sha256").update(v.trim().toLowerCase()).digest("hex");
+function conferirSecret(recebido: string) {
+  const esperados = secretsConfigurados();
+  const a = Buffer.from(recebido);
+  const ok = esperados.some((e) => {
+    const b = Buffer.from(e);
+    return a.length === b.length && timingSafeEqual(a, b);
+  });
+  return { ok, esperados };
+}
 
-export async function POST(req: Request) {
-  let payload: any;
+const EVENTOS_COMPRA = ["purchase_approved"];
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://orcagrafica.vercel.app";
+const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
+
+export async function POST(req: NextRequest) {
+  let body: Record<string, unknown>;
   try {
-    payload = JSON.parse(await req.text());
+    body = await req.json();
   } catch {
-    return NextResponse.json({ ok: false }, { status: 400 });
+    return NextResponse.json({ error: "json inválido" }, { status: 400 });
   }
 
-  if (!igual(payload?.secret, SECRET)) return NextResponse.json({ ok: false }, { status: 401 });
-  if (payload?.event !== "purchase_approved") return NextResponse.json({ ok: true, ignorado: true });
+  const recebido = str(body.secret);
+  const { ok, esperados } = conferirSecret(recebido);
+  if (!ok) {
+    // TEMPORÁRIO: o campo "motivo" ajuda a achar o problema no histórico da Cakto. Remova depois que o teste passar.
+    const motivo =
+      esperados.length === 0
+        ? "A variável CAKTO_SECRET_PLANILHA não está definida (ou está vazia) neste deploy. Crie a variável na Vercel (Production) e faça um redeploy."
+        : `O secret recebido (começa com ${recebido.slice(0, 8)}, ${recebido.length} caracteres) não bate com os ${esperados.length} secret(s) configurado(s) (tamanhos: ${esperados.map((e) => e.length).join(", ")}).`;
+    console.error("cakto-planilha: 401 -", motivo);
+    return NextResponse.json({ error: "não autorizado", motivo }, { status: 401 });
+  }
 
-  const itens: any[] = Array.isArray(payload?.data) ? payload.data : [payload?.data];
+  const evento = str(body.event);
+  if (!EVENTOS_COMPRA.includes(evento)) return NextResponse.json({ ok: true, ignorado: evento });
+
+  const d = (body.data ?? {}) as Record<string, unknown>;
+  const c = (d.customer ?? {}) as Record<string, unknown>;
+  const orderId = str(d.refId) || str(d.id);
+  if (!orderId) {
+    console.error("cakto-planilha: payload sem refId/id", Object.keys(d));
+    return NextResponse.json({ ok: true, ignorado: "sem id" }); // 200 para a Cakto não reenviar à toa
+  }
+
+  const email = str(c.email);
+  const phone = str(c.phone) || str(c.cellphone) || str(c.whatsapp);
+  const nome = str(c.name);
+  const cpf = str(c.docNumber) || str(c.cpf) || str(c.document);
 
   try {
-    for (const item of itens) {
-      if (!item || !PRODUTOS.has(item?.product?.id) || item?.status !== "paid") continue;
+    const db = adminDb();
 
-      const email = String(item?.customer?.email ?? "");
-      const valor = Number(item?.amount ?? item?.baseAmount ?? 0);
-      const moeda = String(item?.currency ?? item?.offer?.currency ?? "USD").toUpperCase();
-      console.log("compra LATAM aprovada", { id: item.id, produto: item.product?.name, valor, moeda });
+    // idempotência: a Cakto reenvia se não receber 2xx; cada compra vira só 1 Purchase
+    const { data: ja } = await db.from("planilha_compras").select("order_id, enviado").eq("order_id", orderId).maybeSingle();
+    if (ja?.enviado) return NextResponse.json({ ok: true, duplicado: true });
+    if (!ja) await db.from("planilha_compras").insert({ order_id: orderId, email: email || null, valor: PLANILHA.valor });
 
-      if (!CAPI_TOKEN) continue;
-
-      const r = await fetch(`https://graph.facebook.com/v19.0/${PIXEL_ID}/events?access_token=${CAPI_TOKEN}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          data: [
-            {
-              event_name: "Purchase",
-              event_time: Math.floor(Date.now() / 1000),
-              event_id: `purchase_${item.id}`,
-              action_source: "website",
-              event_source_url: "https://orcagrafica.vercel.app/latam",
-              user_data: email ? { em: [sha256(email)] } : {},
-              custom_data: { value: valor, currency: moeda, content_name: item.product?.name },
-            },
-          ],
-        }),
-      });
-      if (!r.ok) throw new Error(`Meta CAPI ${r.status}`);
+    // acha o clique de origem (o id pl_... volta em data.sck / data.src)
+    const m = JSON.stringify(body).match(CLICK_RE);
+    let clique: { fbp?: string | null; fbc?: string | null; ip?: string | null; ua?: string | null; url?: string | null } | null = null;
+    if (m) {
+      const { data } = await db.from("planilha_cliques").select("fbp, fbc, ip, ua, url").eq("id", m[0]).maybeSingle();
+      clique = data ?? null;
     }
-  } catch (e) {
-    console.error("webhook cakto-planilha-latam falhou", e);
-    return NextResponse.json({ ok: false }, { status: 500 });
-  }
 
-  return NextResponse.json({ ok: true });
+    console.log("cakto-planilha", { orderId, clickIdNoPayload: !!m, cliqueEncontrado: !!clique, fbpDaCakto: !!str(d.fbp), fbcDaCakto: !!str(d.fbc) });
+
+    await enviarCapi({
+      nome: "Purchase",
+      eventId: orderId,
+      url: clique?.url ?? `${SITE}/planilha`,
+      user: {
+        email,
+        phone,
+        nome,
+        cpf,
+        ip: clique?.ip,
+        ua: clique?.ua,
+        fbp: clique?.fbp ?? (str(d.fbp) || null), // reserva: o fbp que a própria Cakto enviou
+        fbc: clique?.fbc ?? (str(d.fbc) || null),
+      },
+      custom: {
+        value: PLANILHA.valor,
+        currency: PLANILHA.moeda,
+        content_name: PLANILHA.nome,
+        content_ids: [PLANILHA.id],
+        content_type: "product",
+        num_items: 1,
+        order_id: orderId,
+      },
+    });
+
+    await db.from("planilha_compras").update({ enviado: true, enviado_em: new Date().toISOString() }).eq("order_id", orderId);
+    return NextResponse.json({ ok: true, clique: !!clique });
+  } catch (e) {
+    // 500 faz a Cakto tentar de novo
+    console.error("webhook cakto-planilha:", e);
+    return NextResponse.json({ error: "falha ao processar" }, { status: 500 });
+  }
 }
