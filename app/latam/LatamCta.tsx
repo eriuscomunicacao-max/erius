@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CHECKOUT_URL, PIXEL_ID, PRECIO_NUM } from "./config";
+import { CHECKOUT_URL, COMBO_CHECKOUT_URL, COMBO_PRECIO_NUM, PIXEL_ID, PRECIO_NUM } from "./config";
 
 type Fbq = (...args: any[]) => void;
 
@@ -36,26 +36,34 @@ export function LatamTracking() {
   return null;
 }
 
-function useHref() {
-  const [href, setHref] = useState(CHECKOUT_URL || "#");
+export type Plan = "planilla" | "combo";
+
+function useHref(plan: Plan = "planilla") {
+  const base = plan === "combo" ? COMBO_CHECKOUT_URL : CHECKOUT_URL;
+  const [href, setHref] = useState(base || "#");
   useEffect(() => {
-    if (!CHECKOUT_URL) return;
+    if (!base) return;
     const q = window.location.search.replace(/^\?/, "");
-    setHref(q ? CHECKOUT_URL + (CHECKOUT_URL.includes("?") ? "&" : "?") + q : CHECKOUT_URL);
-  }, []);
+    setHref(q ? base + (base.includes("?") ? "&" : "?") + q : base);
+  }, [base]);
   return href;
 }
 
-function track() {
-  getFbq()?.("trackSingle", PIXEL_ID, "InitiateCheckout", { value: PRECIO_NUM, currency: "USD", content_name: "Planilla OrcaGrafica LATAM" });
+function makeTrack(plan: Plan) {
+  return () =>
+    getFbq()?.("trackSingle", PIXEL_ID, "InitiateCheckout", {
+      value: plan === "combo" ? COMBO_PRECIO_NUM : PRECIO_NUM,
+      currency: "USD",
+      content_name: plan === "combo" ? "Planilla + Asesor OrcaGrafica LATAM" : "Planilla OrcaGrafica LATAM",
+    });
 }
 
-export function Cta({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  const href = useHref();
+export function Cta({ children, className = "", plan = "planilla" }: { children: React.ReactNode; className?: string; plan?: Plan }) {
+  const href = useHref(plan);
   return (
     <a
       href={href}
-      onClick={track}
+      onClick={makeTrack(plan)}
       className={`inline-block rounded-xl bg-[#00AEEF] px-6 py-3 font-bold text-[#04121f] shadow-md transition hover:bg-[#26BDF5] ${className}`}
     >
       {children}
@@ -65,10 +73,10 @@ export function Cta({ children, className = "" }: { children: React.ReactNode; c
 
 /** Barra fija abajo en el celular. */
 export function StickyCta({ precio }: { precio: string }) {
-  const href = useHref();
+  const href = useHref("planilla");
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
-      <a href={href} onClick={track} className="block rounded-xl bg-[#00AEEF] px-4 py-3 text-center font-bold text-[#04121f]">
+      <a href={href} onClick={makeTrack("planilla")} className="block rounded-xl bg-[#00AEEF] px-4 py-3 text-center font-bold text-[#04121f]">
         Quiero la planilla por {precio}
       </a>
     </div>
