@@ -19,8 +19,8 @@ export const ASESOR_PRECIO = "US$ 7";
 export const LISTA_ESPERA_URL = "";
 
 export const SOPORTE_WHATSAPP = "5519990013719"; // solo números, con código de país
-export const INSTAGRAM_URL = "https://www.instagram.com/erius.comunicacao.visual/";
-export const NOMBRE_NEGOCIO = "Erius Comunicação Visual";
+export const INSTAGRAM_URL = ""; // vacío = no se muestra el enlace
+export const NOMBRE_NEGOCIO = "Erius Comunicación Visual";
 export const LOGO_URL = "/erius-logo.jpg";
 
 export const PIXEL_ID = "1365761865397737";
