@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 //   CAKTO_SECRET_PLANILHA_LATAM  -> secret do webhook criado na Cakto
 //   META_CAPI_TOKEN              -> token da API de Conversões do Meta (opcional; sem ele só registra no log)
 const SECRET = process.env.CAKTO_SECRET_PLANILHA_LATAM ?? "";
-const PIXEL_ID = process.env.META_PIXEL_ID ?? "1365761865397737";
+const PIXEL_ID = process.env.META_PIXEL_ID ?? "2196104277799468";
 const CAPI_TOKEN = process.env.META_CAPI_TOKEN ?? "";
 
 // Produtos principais do teste LATAM (planilla US$10 e combo US$12)
