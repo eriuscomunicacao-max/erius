@@ -4,10 +4,14 @@ import crypto from "node:crypto";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// Variáveis de ambiente (Vercel):
+//   CAKTO_SECRET_PLANILHA_LATAM  -> secret do webhook criado na Cakto
+//   META_CAPI_TOKEN              -> token da API de Conversões do Meta (opcional; sem ele só registra no log)
 const SECRET = process.env.CAKTO_SECRET_PLANILHA_LATAM ?? "";
-const PIXEL_ID = process.env.META_PIXEL_ID ?? "2196104277799468";
+const PIXEL_ID = "2187028328728022";
 const CAPI_TOKEN = process.env.META_CAPI_TOKEN ?? "";
 
+// Produtos principais do teste LATAM (planilla US$10 e combo US$12)
 const PRODUTOS = new Set([
   "efac5f60-2f94-48a3-8af0-57b3b4b1160a",
   "84d6dacf-f37a-4e52-bb9d-0c76f3d5efb9",
