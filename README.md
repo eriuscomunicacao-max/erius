@@ -11,7 +11,7 @@ Next.js 14 + Supabase (Auth, Postgres com RLS, Storage) + Vercel.
 2. **Git**: `git init`, confira que `.env*` não aparece em `git status`, e suba para um repositório novo.
 3. **Vercel**: importe o repositório e adicione as variáveis (veja `.env.example`):
    - `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Project Settings > API)
-   - `SUPABASE_SERVICE_ROLE_KEY` (mesma tela; só servidor) e as variáveis da Asaas (veja **Assinatura** abaixo)
+   - `SUPABASE_SERVICE_ROLE_KEY` (mesma tela; só servidor) e as variáveis da Cakto (veja **Assinatura** abaixo)
 4. Abra o site, **crie a conta**, informe o nome da empresa e complete logo, cores e dados em **Configurações**.
 
 Local: `npm install`, copie `.env.example` para `.env.local`, preencha e rode `npm run dev`.
@@ -39,21 +39,18 @@ O botão de olho no cabeçalho oculta todos os valores em R$ (inclusive eixos e 
 
 Tela **Materiais**: nome, unidade (un, m, m², folha, milheiro, kg...), custo, fornecedor e estoque. Serve para gráfica digital e offset.
 
-## Assinatura, teste grátis e Asaas
+## Assinatura, teste grátis e Cakto
 
 - Toda conta nova ganha **3 dias de teste grátis**. Acabou o teste sem pagar, o app bloqueia tudo (middleware **e** banco) e mostra só a tela **Assinatura**. Os dados continuam salvos e podem ser lidos; só não dá pra criar/alterar.
-- A cobrança é uma **assinatura mensal na Asaas**. Depois de clicar em Assinar, o cliente paga com **Pix dentro do app** (QR Code e copia e cola, com confirmação automática na tela) ou escolhe cartão/boleto na página segura da Asaas. **Cadastre uma chave Pix na sua conta Asaas**, senão o QR só vale até 23:59 do dia. O acesso é liberado por **webhook** quando o pagamento é confirmado, e vale até o vencimento + 1 mês + 3 dias de carência.
+- O pagamento é um **Pix gerado dentro do app pela API da Cakto** (QR Code e copia e cola, com confirmação automática na tela). Cada mês o cliente paga um novo Pix pelo botão da tela Assinatura. O acesso vale até o pagamento + 1 mês + 3 dias de carência. Funcionário extra soma uma mensalidade por vaga (o Pix já sai com o valor certo).
 - O usuário **não consegue** liberar o próprio acesso: a tabela `assinaturas` só é escrita pelo servidor (service_role).
 
-### Configurar a Asaas
-1. Crie a conta em **sandbox.asaas.com** (testes) e gere uma **chave de API** do sandbox.
-2. No Netlify, adicione: `ASAAS_API_KEY`, `ASAAS_ENV=sandbox`, `ASAAS_WEBHOOK_TOKEN` (texto longo inventado por você), `PLANO_VALOR` e `SUPABASE_SERVICE_ROLE_KEY`. Faça um novo deploy.
-3. No painel da Asaas, em **Integrações > Webhooks**, crie um webhook:
-   - URL: `https://SEU-SITE/api/asaas/webhook`
-   - Token de autenticação: o mesmo valor de `ASAAS_WEBHOOK_TOKEN`
-   - Eventos: `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_OVERDUE`, `PAYMENT_REFUNDED`, `PAYMENT_CHARGEBACK_REQUESTED`, `SUBSCRIPTION_DELETED`, `SUBSCRIPTION_INACTIVATED`
-4. Teste no sandbox: crie uma conta, vá em Assinatura, assine, confirme o pagamento no sandbox e veja o acesso liberar.
-5. Para vender de verdade: crie a chave de **produção**, troque `ASAAS_API_KEY` e `ASAAS_ENV=producao`, e crie o webhook também na conta de produção.
+### Configurar a Cakto
+1. No SQL Editor do Supabase, rode `supabase/migracao-cakto.sql` (cria as colunas novas de `assinaturas`).
+2. Na Cakto, em **Integrações > Cakto API**, crie uma **Chave de API** com os escopos `read`, `write`, `payments` e `orders`. Guarde o `client_id` e o `client_secret`.
+3. No Netlify, adicione: `CAKTO_CLIENT_ID`, `CAKTO_CLIENT_SECRET`, `CAKTO_OFFER_ID` (id da oferta, o trecho do link antes do `_`, ex.: `dgiq4sa`), `PLANO_VALOR` (igual ao preço da oferta, só para exibir; ex.: `49`), `CAKTO_WEBHOOK_SECRET` e `SUPABASE_SERVICE_ROLE_KEY`. Faça um novo deploy.
+4. Webhook (confirma o pagamento mesmo com a tela fechada): na Cakto, **Integrações > Webhooks**, URL `https://SEU-SITE/api/webhooks/cakto`, com os eventos `purchase_approved`, `subscription_renewed`, `refund` e `chargeback`. Mesmo sem o webhook, a tela de pagamento confere na Cakto a cada ~20 s.
+5. Teste: crie uma conta, vá em Assinatura, preencha os dados, pague o Pix e veja o acesso liberar.
 
 ### Acesso livre (sem cobrança) para uma conta
 No SQL Editor do Supabase (troque o e-mail):
@@ -67,5 +64,5 @@ where empresa_id in (select m.empresa_id from public.membros m join auth.users u
 - Em **Equipe** o dono gera um link de convite (vale 7 dias, uso único). O funcionário cria o próprio login e entra de qualquer computador.
 - O funcionário vê **só a tela Produção**: ordens de serviço em andamento com itens, quantidades, prazo, observações e o **arquivo de layout**. Ele pode mover a OS entre *aberta / em produção / pronta*. **Não vê valores, clientes, caixa, orçamentos, configurações nem assinatura.**
 - A separação é garantida no **banco** (RLS + funções `producao_os`, `producao_itens`, `os_mudar_status`), não só no menu: mesmo chamando a API direto, o funcionário não lê nada além da produção.
-- **Cobrança:** 1 funcionário incluso. Cada adicional soma o valor do plano na mensalidade (o app atualiza a assinatura na Asaas; vale a partir da próxima fatura). Vagas adicionais só com assinatura ativa. Remover funcionário ou cancelar convite baixa a cobrança.
+- **Cobrança:** 1 funcionário incluso. Cada adicional soma o valor do plano na mensalidade (o próximo Pix já sai com o valor novo). Vagas adicionais só com assinatura ativa. Remover funcionário ou cancelar convite baixa a cobrança.
 - **Arquivos de layout:** o dono anexa na OS (PNG, JPG, WEBP ou PDF, até 10 MB). O envio vai direto do navegador pro Storage (bucket privado `layouts`), e quem vê usa links temporários.
