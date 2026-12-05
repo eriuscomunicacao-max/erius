@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
   import MetaPixel from "@/components/MetaPixel";
   import CookiesAviso from "@/components/CookiesAviso";
+import BarraSuporte from "@/components/BarraSuporte";
+import { getEmpresaOuNull } from "@/lib/empresa";
 
 /* ====== EDITE AQUI ====== */
 const WHATSAPP = "";            // só números com DDI+DDD, ex: "5519999999999". Vazio = esconde os botões de WhatsApp.
@@ -102,14 +104,17 @@ const FAQ = [
 
 const wa = (msg: string) => (WHATSAPP ? `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}` : null);
 
-export default function LandingPage() {
+export default async function LandingPage() {
   const falar = wa("Olá! Quero saber mais sobre o OrçaGrafica.");
+  // logado: o layout já mostra a barra e o espaço dela; deslogado: a própria página mostra
+  const logado = !!(await getEmpresaOuNull());
   return (
-    <div className="bg-bg text-ink">
+    <div className={`bg-bg text-ink${logado ? "" : " pt-7 print:pt-0"}`}>
+      {!logado && <BarraSuporte />}
               <MetaPixel evento="ViewContent" dados={{ content_name: "Landing OrçaGrafica", content_category: "landing" }} />
         <CookiesAviso />
       {/* ---------- topo ---------- */}
-      <header className="sticky top-0 z-30 border-b border-line/70 bg-bg/85 backdrop-blur">
+      <header className="sticky top-7 z-30 border-b border-line/70 bg-bg/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-3">
           <Link href="/" className="font-display text-xl font-bold">
             Orça<span className="text-ciano">Grafica</span>
