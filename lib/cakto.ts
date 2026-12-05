@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 const BASE = process.env.CAKTO_API_URL ?? "https://api.cakto.com.br";
 
 /** Id da oferta mensal na Cakto (o final do link pay.cakto.com.br/ID, sem o "_numero"). */
-export const ofertaId = () => process.env.CAKTO_OFFER_ID ?? "dgiq4sa";
+export const ofertaId = () => process.env.CAKTO_APP_OFFER_ID ?? "dgiq4sa";
 
 export class CaktoErro extends Error {
   constructor(public status: number, public corpo: unknown) {
@@ -25,9 +25,9 @@ let cache: { token: string; expira: number } | null = null;
 /** Token OAuth2 (vale ~10h). Reaproveita até perto de expirar para não estourar o limite de emissão. */
 async function token() {
   if (cache && cache.expira > Date.now() + 60_000) return cache.token;
-  const id = process.env.CAKTO_CLIENT_ID;
-  const secret = process.env.CAKTO_CLIENT_SECRET;
-  if (!id || !secret) throw new Error("Configure CAKTO_CLIENT_ID e CAKTO_CLIENT_SECRET nas variáveis de ambiente.");
+  const id = process.env.CAKTO_APP_CLIENT_ID;
+  const secret = process.env.CAKTO_APP_CLIENT_SECRET;
+  if (!id || !secret) throw new Error("Configure CAKTO_APP_CLIENT_ID e CAKTO_APP_CLIENT_SECRET nas variáveis de ambiente.");
   const res = await fetch(`${BASE}/public_api/token/`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
