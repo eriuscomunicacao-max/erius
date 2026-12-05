@@ -31,7 +31,7 @@ export default function Sidebar({ nome, logoUrl, papel }: { nome: string; logoUr
   const q = mes ? `?mes=${mes}` : "";
   const itens = papel === "equipe" ? itensEquipe : itensDono;
   return (
-    <aside className="border-line bg-[#050505] lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[218px] lg:shrink-0 lg:flex-col lg:border-r">
+    <aside className="border-line bg-[#050505] lg:sticky lg:top-7 lg:flex lg:h-[calc(100vh-1.75rem)] lg:w-[218px] lg:shrink-0 lg:flex-col lg:border-r">
       <div className="flex h-[76px] items-center border-b border-line px-5 lg:h-[100px] lg:px-7">
         <Logo nome={nome} url={logoUrl} />
       </div>

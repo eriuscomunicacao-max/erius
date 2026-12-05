@@ -11,6 +11,7 @@ import { getContexto } from "@/lib/contexto";
 import { estadoDe, diasRestantes } from "@/lib/assinatura-regras";
 import BannerAssinatura from "@/components/BannerAssinatura";
 import WhatsAppFlutuante from "@/components/WhatsAppFlutuante";
+import BarraSuporte from "@/components/BarraSuporte";
 
 export const metadata: Metadata = {
   title: "OrçaGrafica",
@@ -39,7 +40,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           rel="stylesheet"
         />
       </head>
-      <body className={emp && !focado ? "min-h-screen lg:flex" : "min-h-screen"}>
+      <body className={`${emp && !focado ? "min-h-screen lg:flex" : "min-h-screen"}${emp ? " pt-7 print:pt-0" : ""}`}>
+        {emp && <BarraSuporte />}
         <PrivacidadeProvider>
           {emp && focado ? (
             <>
