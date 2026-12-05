@@ -8,9 +8,19 @@ export type Assinatura = {
   trial_ate: string;
   pago_ate: string | null;
   acesso_gratis: boolean;
-  asaas_customer_id: string | null;
-  asaas_subscription_id: string | null;
   assentos_extra?: number;
+  // Dados da cobrança Pix pela Cakto
+  cakto_nome: string | null;
+  cakto_email: string | null;
+  cakto_doc: string | null;
+  cakto_telefone: string | null;
+  cakto_pedido_id: string | null;
+  cakto_pix_qr: string | null;
+  cakto_pix_expira: string | null;
+  cakto_pix_valor: number | null;
+  cakto_pix_quantidade: number | null;
+  cakto_assinatura_id: string | null;
+  cakto_ultimo_pago: string | null;
 };
 
 /** Mesma regra do banco (função acesso_liberado): grátis > pago > teste > expirado. */
@@ -35,21 +45,8 @@ export function primeiroVencimento(trialAte: string, agora = new Date()) {
   return new Date(trialAte) > agora && fimTeste > hoje ? fimTeste : hoje;
 }
 
-/* ---------------- Webhook da Asaas ---------------- */
+/* ---------------- Cobertura de cada pagamento ---------------- */
 export const CARENCIA_DIAS = 3;
-
-export type EventoAsaas = {
-  event?: string;
-  payment?: { id?: string; customer?: string; subscription?: string; dueDate?: string };
-  subscription?: { id?: string; customer?: string };
-};
-
-export type Plano =
-  | { acao: "pago"; por: Chave; pagoAte: string }
-  | { acao: "estorno"; por: Chave; coberturaAte: string }
-  | { acao: "vencido"; por: Chave }
-  | { acao: "cancelado"; por: Chave };
-export type Chave = { subscription?: string; customer?: string };
 
 /** Soma 1 mês sem estourar o dia (31/01 → 28/02). */
 export function maisUmMes(d: Date) {
@@ -66,25 +63,4 @@ export function coberturaDaCobranca(dueDate: string | undefined, agora = new Dat
   const fim = maisUmMes(base);
   fim.setUTCDate(fim.getUTCDate() + CARENCIA_DIAS);
   return fim.toISOString();
-}
-
-export function planejar(ev: EventoAsaas, agora = new Date()): Plano | null {
-  const p = ev.payment;
-  const porPagamento: Chave = { subscription: p?.subscription, customer: p?.customer };
-  switch (ev.event) {
-    case "PAYMENT_CONFIRMED":
-    case "PAYMENT_RECEIVED":
-      if (!p) return null;
-      return { acao: "pago", por: porPagamento, pagoAte: coberturaDaCobranca(p.dueDate, agora) };
-    case "PAYMENT_OVERDUE":
-      return p ? { acao: "vencido", por: porPagamento } : null;
-    case "PAYMENT_REFUNDED":
-    case "PAYMENT_CHARGEBACK_REQUESTED":
-      return p ? { acao: "estorno", por: porPagamento, coberturaAte: coberturaDaCobranca(p.dueDate, agora) } : null;
-    case "SUBSCRIPTION_DELETED":
-    case "SUBSCRIPTION_INACTIVATED":
-      return ev.subscription?.id ? { acao: "cancelado", por: { subscription: ev.subscription.id } } : null;
-    default:
-      return null;
-  }
 }

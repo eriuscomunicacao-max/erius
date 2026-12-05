@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { registrarPagamento, registrarEstorno } from "@/lib/assinatura-pagamento";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -70,6 +71,16 @@ export async function POST(req: Request) {
   try {
     for (const item of itens) {
       if (!item || item?.product?.id !== PRODUTO_ID) continue;
+
+      // Assinatura do app (Pix gerado dentro do OrçaGrafica): acha a empresa pelo id do pedido ou da assinatura
+      const quem = { pedidoId: item?.id ? String(item.id) : undefined, assinaturaId: item?.subscription?.id ? String(item.subscription.id) : undefined };
+      if (LIBERAM.has(evento) && (evento !== "purchase_approved" || item.status === "paid")) {
+        // mesma chave que a consulta da tela usa (id do pedido), para o mesmo pagamento não contar 2x
+        const chave = quem.pedidoId && quem.pedidoId !== quem.assinaturaId ? quem.pedidoId : `${item.id}:${item.paidAt ?? ""}`;
+        await registrarPagamento(supabase, quem, chave, item.paidAt);
+      } else if (evento === "refund" || evento === "chargeback") {
+        await registrarEstorno(supabase, quem, String(item.id));
+      }
 
       const email = String(item?.customer?.email ?? "").trim().toLowerCase();
       if (!email) continue;

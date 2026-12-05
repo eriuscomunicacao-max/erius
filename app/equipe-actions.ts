@@ -36,7 +36,7 @@ export async function convidarFuncionario(fd: FormData) {
   const precisa = extrasNecessarios(equipe, pendentes + 1);
   if (precisa > (a?.assentos_extra ?? 0)) {
     // vaga adicional = +1 mensalidade. Só com assinatura ativa (o 1º funcionário já está incluso, inclusive no teste).
-    if (!a || estadoDe(a) !== "ativo" || !a.asaas_subscription_id) {
+    if (!a || estadoDe(a) !== "ativo" || !a.cakto_doc) {
       return voltar("O 1º funcionário já está incluso. Para adicionar mais, ative a assinatura primeiro.");
     }
     try {

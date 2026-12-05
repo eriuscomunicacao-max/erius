@@ -4,10 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/supabase";
 import { adminDb } from "@/lib/supabase-admin";
 import { getEmpresa } from "@/lib/empresa";
-import { getAssinatura, precoDoPlano } from "@/lib/assinatura";
-import { primeiroVencimento } from "@/lib/assinatura-regras";
-import { valorMensal } from "@/lib/assentos";
-import { AsaasErro, criarCliente, criarAssinatura, cancelarAssinatura } from "@/lib/asaas";
+import { getAssinatura } from "@/lib/assinatura";
 
 const voltar = (msg: string): never => redirect(`/assinatura?erro=${encodeURIComponent(msg)}`);
 
@@ -38,32 +35,18 @@ export async function iniciarAssinatura(fd: FormData) {
   const nome = String(fd.get("nome") ?? "").trim() || emp.nome;
   const email = String(fd.get("email") ?? "").trim();
   const doc = String(fd.get("cpf_cnpj") ?? "").replace(/\D/g, "");
+  const telefone = String(fd.get("telefone") ?? "").replace(/\D/g, "");
   if (!email.includes("@")) return voltar("Informe um e-mail válido.");
   if (!documentoValido(doc)) return voltar("CPF ou CNPJ inválido. Confira os números.");
+  if (telefone.length < 10 || telefone.length > 13) return voltar("Informe um WhatsApp válido com DDD.");
 
-  try {
-    const admin = adminDb();
-    let customerId = a.asaas_customer_id;
-    if (!customerId) {
-      customerId = (await criarCliente({ name: nome, email, cpfCnpj: doc, externalReference: emp.id })).id;
-      await admin.from("assinaturas").update({ asaas_customer_id: customerId }).eq("empresa_id", emp.id);
-    }
-    let subId = a.asaas_subscription_id;
-    if (!subId || a.status === "cancelado") {
-      subId = (
-        await criarAssinatura({
-          customer: customerId,
-          value: valorMensal(precoDoPlano(), a.assentos_extra ?? 0),
-          nextDueDate: primeiroVencimento(a.trial_ate),
-          description: "Assinatura OrçaGrafica",
-          externalReference: emp.id,
-        })
-      ).id;
-      await admin.from("assinaturas").update({ asaas_subscription_id: subId, status: a.status === "cancelado" ? "vencido" : a.status }).eq("empresa_id", emp.id);
-    }
-  } catch (e) {
-    console.error("iniciarAssinatura:", e);
-    return voltar(`Não foi possível criar a cobrança: ${e instanceof AsaasErro ? e.detalhe : e instanceof Error ? e.message.slice(0, 160) : "erro desconhecido"}`);
+  const { error } = await adminDb()
+    .from("assinaturas")
+    .update({ cakto_nome: nome, cakto_email: email, cakto_doc: doc, cakto_telefone: telefone })
+    .eq("empresa_id", emp.id);
+  if (error) {
+    console.error("iniciarAssinatura:", error.message);
+    return voltar("Não foi possível salvar seus dados agora. Tente de novo.");
   }
   redirect("/assinatura/pagar");
 }
@@ -71,19 +54,18 @@ export async function iniciarAssinatura(fd: FormData) {
 export async function abrirCobranca() {
   await getEmpresa();
   const a = await getAssinatura();
-  if (!a?.asaas_subscription_id) return voltar("Você ainda não tem uma assinatura.");
-  redirect("/assinatura/pagar");
+  if (!a?.cakto_doc) return voltar("Você ainda não iniciou uma assinatura.");
+  redirect("/assinatura/pagar?renovar=1");
 }
 
+/** Cada mensalidade é um Pix avulso, então "cancelar" só deixa de oferecer a renovação: o acesso segue até o fim do período pago. */
 export async function cancelarMinhaAssinatura() {
   const emp = await getEmpresa();
   const a = await getAssinatura();
-  if (!a?.asaas_subscription_id) return voltar("Você não tem assinatura ativa.");
-  try {
-    await cancelarAssinatura(a.asaas_subscription_id);
-    await adminDb().from("assinaturas").update({ status: "cancelado" }).eq("empresa_id", emp.id);
-  } catch (e) {
-    console.error("cancelar:", e);
+  if (!a?.cakto_doc) return voltar("Você não tem assinatura ativa.");
+  const { error } = await adminDb().from("assinaturas").update({ status: "cancelado" }).eq("empresa_id", emp.id);
+  if (error) {
+    console.error("cancelar:", error.message);
     return voltar("Não foi possível cancelar agora. Tente de novo em instantes.");
   }
   revalidatePath("/assinatura");

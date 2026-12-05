@@ -32,7 +32,7 @@ export default async function Assinatura({ searchParams }: { searchParams: { err
   const preco = valorMensal(base, extras);
   const pagoAte = a?.pago_ate ? a.pago_ate.slice(0, 10) : null;
   const cancelada = a?.status === "cancelado";
-  const temAssinatura = !!a?.asaas_subscription_id && !cancelada;
+  const temAssinatura = !!a?.cakto_doc && !cancelada;
 
   return (
     <>
@@ -52,7 +52,7 @@ export default async function Assinatura({ searchParams }: { searchParams: { err
           {estado === "ativo" && (
             <p className="text-ink">
               Assinatura <b>{cancelada ? "cancelada" : "ativa"}</b>. Acesso garantido até <b>{dataBR(pagoAte!)}</b>
-              {cancelada ? "." : ", renovando automaticamente a cada pagamento."}
+              {cancelada ? "." : ". Para renovar, pague o Pix do mês (botão abaixo)."}
             </p>
           )}
           {estado === "expirado" && (
@@ -62,7 +62,7 @@ export default async function Assinatura({ searchParams }: { searchParams: { err
           )}
           {estado !== "gratis" && (
             <p className="mt-2 text-sm text-mute">
-              Plano mensal: <span className="font-semibold text-ink"><Valor>{brl(preco)}</Valor></span> por mês{extras > 0 ? ` (inclui ${extras} funcionário${extras > 1 ? "s" : ""} adicional${extras > 1 ? "is" : ""})` : ""} · pague por Pix, boleto ou cartão.
+              Plano mensal: <span className="font-semibold text-ink"><Valor>{brl(preco)}</Valor></span> por mês{extras > 0 ? ` (inclui ${extras} funcionário${extras > 1 ? "s" : ""} adicional${extras > 1 ? "is" : ""})` : ""} · pagamento por Pix, dentro do app.
             </p>
           )}
         </section>
@@ -73,20 +73,24 @@ export default async function Assinatura({ searchParams }: { searchParams: { err
             <form action={iniciarAssinatura} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="rotulo" htmlFor="nome">Nome ou razão social</label>
-                <input id="nome" name="nome" defaultValue={emp.nome} required className="campo" />
+                <input id="nome" name="nome" defaultValue={a?.cakto_nome ?? emp.nome} required className="campo" />
               </div>
               <div>
                 <label className="rotulo" htmlFor="cpf_cnpj">CPF ou CNPJ</label>
-                <input id="cpf_cnpj" name="cpf_cnpj" defaultValue={emp.cnpj ?? ""} required inputMode="numeric" className="campo" placeholder="Só números" />
+                <input id="cpf_cnpj" name="cpf_cnpj" defaultValue={a?.cakto_doc ?? emp.cnpj ?? ""} required inputMode="numeric" className="campo" placeholder="Só números" />
               </div>
               <div>
                 <label className="rotulo" htmlFor="email">E-mail para a cobrança</label>
-                <input id="email" name="email" type="email" defaultValue={user?.email ?? ""} required className="campo" />
+                <input id="email" name="email" type="email" defaultValue={a?.cakto_email ?? user?.email ?? ""} required className="campo" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="rotulo" htmlFor="telefone">WhatsApp (com DDD)</label>
+                <input id="telefone" name="telefone" type="tel" defaultValue={a?.cakto_telefone ?? ""} required inputMode="tel" className="campo" placeholder="11999999999" />
               </div>
               <div className="sm:col-span-2">
                 <Enviar>Assinar por <Valor>{brl(preco)}</Valor>/mês</Enviar>
                 <p className="mt-2 text-xs text-mute">
-                  Na próxima tela você paga com Pix (QR Code ou copia e cola) sem sair do app, ou escolhe cartão/boleto na página segura da Asaas. O acesso é liberado automaticamente quando o pagamento é confirmado.
+                  Na próxima tela você paga com Pix (QR Code ou copia e cola) sem sair do app. O acesso é liberado automaticamente quando o pagamento é confirmado.
                   {estado === "trial" && " A primeira cobrança vence quando o teste terminar."}
                 </p>
               </div>
@@ -96,7 +100,7 @@ export default async function Assinatura({ searchParams }: { searchParams: { err
 
         {temAssinatura && (
           <section className="painel flex flex-wrap items-center gap-3 p-5">
-            <form action={abrirCobranca}><button className="botao2">Pagar cobrança em aberto</button></form>
+            <form action={abrirCobranca}><button className="botao2">{estado === "ativo" ? "Renovar mensalidade (Pix)" : "Pagar mensalidade (Pix)"}</button></form>
             <form action={cancelarMinhaAssinatura}><button className="botao2 text-magenta">Cancelar assinatura</button></form>
             <p className="w-full text-xs text-mute">Cancelando, você mantém o acesso até o fim do período já pago.</p>
           </section>

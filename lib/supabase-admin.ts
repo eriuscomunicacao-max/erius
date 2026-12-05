@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 
 /**
  * Client com service_role: IGNORA o RLS. Use SOMENTE no servidor, para o que o usuário
- * não pode fazer sozinho (webhook da Asaas, gravar ids de assinatura). Nunca no navegador.
+ * não pode fazer sozinho (webhook da Cakto, gravar dados da assinatura). Nunca no navegador.
  */
 export function adminDb() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { trackMeta } from "@/components/MetaPixel";
 
 export default function PagamentoPix({
-  imagem, payload, valor, vencimento, invoiceUrl, cobrancaId, valorNum, primeira,
+  imagem, payload, valor, validoAte, pagoAteInicial, cobrancaId, valorNum, primeira,
 }: {
-  imagem: string | null; payload: string | null; valor: string; vencimento: string; invoiceUrl: string | null;
+  imagem: string | null; payload: string | null; valor: string; validoAte: string | null; pagoAteInicial: string | null;
   cobrancaId: string; valorNum: number; primeira: boolean;
 }) {
   const router = useRouter();
@@ -19,17 +19,18 @@ export default function PagamentoPix({
     if (pago) return;
     const t = setInterval(async () => {
       tentativas.current += 1;
-      // a cada 4ª consulta (~20s) também confere direto na Asaas
+      // a cada 4ª consulta (~20s) também confere direto na Cakto
       const confirmar = tentativas.current % 4 === 0 ? "?confirmar=1" : "";
       try {
         const r = await fetch(`/assinatura/status${confirmar}`, { cache: "no-store" });
         if (!r.ok) return;
         const d = await r.json();
-        if (d.estado === "ativo" || d.estado === "gratis") setPago(true);
+        // renovação: já estava "ativo", então só vale quando a data paga avançou
+        if (d.estado === "gratis" || (d.estado === "ativo" && d.pagoAte !== pagoAteInicial)) setPago(true);
       } catch { /* sem rede: tenta de novo */ }
     }, 5000);
     return () => clearInterval(t);
-  }, [pago]);
+  }, [pago, pagoAteInicial]);
 
   // Compra confirmada: avisa o Meta uma única vez por cobrança (só no 1º pagamento = venda nova)
   useEffect(() => {
@@ -74,11 +75,11 @@ export default function PagamentoPix({
   return (
     <section className="painel p-5">
       <h2 className="titulo mb-1">Pague com Pix</h2>
-      <p className="mb-4 text-sm text-mute">Valor: <b className="text-ink">{valor}</b> · vencimento {vencimento}</p>
+      <p className="mb-4 text-sm text-mute">Valor: <b className="text-ink">{valor}</b> {validoAte ? <> · Pix válido até {validoAte}</> : null}</p>
 
       {imagem && payload ? (
         <div className="grid gap-5 sm:grid-cols-[220px_1fr]">
-          <img src={`data:image/png;base64,${imagem}`} alt="QR Code Pix" className="mx-auto h-[220px] w-[220px] rounded-lg bg-white p-2" />
+          <img src={imagem} alt="QR Code Pix" className="mx-auto h-[220px] w-[220px] rounded-lg bg-white p-2" />
           <div className="space-y-3">
             <p className="text-sm text-ink">Abra o app do seu banco, escolha <b>Pix</b> e leia o QR Code. Ou use o <b>copia e cola</b>:</p>
             <textarea id="pix-payload" readOnly value={payload} rows={4} className="campo font-mono text-xs" />
@@ -88,16 +89,10 @@ export default function PagamentoPix({
         </div>
       ) : (
         <p className="rounded-lg border border-amarelo/40 p-3 text-sm text-amarelo">
-          Não consegui gerar o QR Code agora. Use a página segura de pagamento abaixo.
+          Não consegui gerar o QR Code agora. Volte e tente de novo em instantes.
         </p>
       )}
 
-      {invoiceUrl && (
-        <p className="mt-5 border-t border-line pt-4 text-sm text-mute">
-          Prefere cartão de crédito ou boleto?{" "}
-          <a href={invoiceUrl} className="text-ciano underline">Pagar na página segura da Asaas</a>
-        </p>
-      )}
     </section>
   );
 }

@@ -10,6 +10,6 @@ export const getAssinatura = cache(async (): Promise<Assinatura | null> => {
 });
 
 export const precoDoPlano = () => {
-  const v = Number(String(process.env.PLANO_VALOR ?? "49.90").replace(",", "."));
-  return isFinite(v) && v > 0 ? v : 49.9;
+  const v = Number(String(process.env.PLANO_VALOR ?? "49").replace(",", "."));
+  return isFinite(v) && v > 0 ? v : 49;
 };

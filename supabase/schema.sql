@@ -236,12 +236,23 @@ create table public.assinaturas (
   trial_ate timestamptz not null default (now() + interval '3 days'),
   pago_ate timestamptz,
   acesso_gratis boolean not null default false,
-  asaas_customer_id text,
-  asaas_subscription_id text,
+  asaas_customer_id text,        -- legado (não usado mais)
+  asaas_subscription_id text,    -- legado (não usado mais)
+  cakto_nome text,
+  cakto_email text,
+  cakto_doc text,
+  cakto_telefone text,
+  cakto_pedido_id text,
+  cakto_pix_qr text,
+  cakto_pix_expira timestamptz,
+  cakto_pix_valor numeric(10,2),
+  cakto_pix_quantidade integer,
+  cakto_assinatura_id text,
+  cakto_ultimo_pago text,
   created_at timestamptz not null default now()
 );
-create index assinaturas_customer_idx on public.assinaturas (asaas_customer_id);
-create index assinaturas_subscription_idx on public.assinaturas (asaas_subscription_id);
+create index assinaturas_cakto_pedido_idx on public.assinaturas (cakto_pedido_id);
+create index assinaturas_cakto_assinatura_idx on public.assinaturas (cakto_assinatura_id);
 
 -- true = acesso liberado | false = bloqueado | null = usuário ainda sem empresa
 create or replace function public.acesso_liberado()
