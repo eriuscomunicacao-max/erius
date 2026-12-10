@@ -7,6 +7,12 @@ export const metadata: Metadata = {
 
 const CHECKOUT_SISTEMA = "https://pay.cakto.com.br/dgiq4sa?sck=upsell_planilha";
 
+// Link "/copy" abre direto a tela "Fazer uma cópia" do Google (o link normal abre só para visualização).
+const LINK_PLANILHA = "https://docs.google.com/spreadsheets/d/19hurrdekY-xK0A5KAHbx_zph3r2ShsDJ/copy";
+// Link normal (abre só para visualização), como reserva.
+const LINK_PLANILHA_VER =
+  "https://docs.google.com/spreadsheets/d/19hurrdekY-xK0A5KAHbx_zph3r2ShsDJ/edit?usp=sharing&ouid=113814895626230217767&rtpof=true&sd=true";
+
 const PASSOS_PLANILHA = [
   "Abra o seu e-mail. Se não chegar em alguns minutos, olhe o spam e a aba Promoções.",
   "Clique no link da planilha.",
@@ -33,11 +39,37 @@ export default function Obrigado() {
   return (
     <main className="min-h-screen bg-[#F7F9FC] px-4 py-12 text-slate-700">
       <div className="mx-auto max-w-2xl">
+        {/* 0. Botão grande para pegar a planilha agora */}
+        <section className="mb-6 text-center">
+          <div className="text-xs font-bold tracking-wider text-green-700">COMPRA CONFIRMADA</div>
+          <h1 className="mt-1 text-2xl font-extrabold text-slate-900">Pegue a sua planilha agora</h1>
+          <a
+            href={LINK_PLANILHA}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 block w-full animate-pulse rounded-2xl bg-green-600 px-4 py-7 text-center text-xl font-extrabold uppercase leading-tight text-white shadow-xl ring-4 ring-green-300 hover:bg-green-700 sm:px-6 sm:py-9 sm:text-3xl"
+          >
+            Clique aqui para baixar sua planilha
+          </a>
+          <p className="mt-3 text-base font-semibold text-slate-800">
+            Vai abrir uma tela do Google. Clique em <span className="rounded bg-yellow-200 px-1">“Fazer uma cópia”</span>.
+          </p>
+          <p className="mt-1 text-sm text-slate-500">
+            Entre com a sua conta Google (Gmail). A cópia fica no seu Drive e aí você digita e usa tudo normalmente.
+          </p>
+          <p className="mt-3 text-xs text-slate-400">
+            Não abriu?{" "}
+            <a href={LINK_PLANILHA_VER} target="_blank" rel="noopener noreferrer" className="underline">
+              Use este link
+            </a>{" "}
+            e, na planilha, vá em Arquivo → Fazer uma cópia.
+          </p>
+        </section>
+
         {/* 1. O que fazer agora com a planilha */}
         <section className="rounded-2xl border border-green-200 bg-green-50 p-6">
-          <div className="text-xs font-bold tracking-wider text-green-700">COMPRA CONFIRMADA</div>
-          <h1 className="mt-1 text-2xl font-extrabold text-slate-900">Sua planilha está a caminho</h1>
-          <p className="mt-1 text-sm">Veja como abrir em 4 passos:</p>
+          <h2 className="text-lg font-extrabold text-slate-900">Também enviamos para o seu e-mail</h2>
+          <p className="mt-1 text-sm">Se preferir, veja como abrir em 4 passos:</p>
           <ol className="mt-4 space-y-3">
             {PASSOS_PLANILHA.map((t, i) => (
               <li key={t} className="flex gap-3 text-sm">
