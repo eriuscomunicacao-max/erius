@@ -66,7 +66,11 @@ export async function registrarPagamento(fd: FormData) {
 }
 
 export async function excluirPedido(fd: FormData) {
-  await run(db().from("pedidos").delete().eq("id", String(fd.get("id"))));
+  const s = db();
+  const id = String(fd.get("id"));
+  // se o pedido veio de uma OS, solta o vínculo antes (senão o banco bloqueia a exclusão)
+  await run(s.from("ordens_servico").update({ pedido_id: null }).eq("pedido_id", id));
+  await run(s.from("pedidos").delete().eq("id", id));
   tudo();
 }
 
@@ -384,9 +388,9 @@ export async function excluirOS(fd: FormData) {
   // arquivos de layout saem do Storage junto (as linhas do banco caem em cascata)
   const { data: arqs } = await s.from("os_arquivos").select("path").eq("os_id", id);
   if (arqs?.length) await s.storage.from("layouts").remove(arqs.map((a) => a.path as string));
-  // apaga o pedido junto (e os pagamentos dele), pra não sobrar cobrança fantasma
-  if (os?.pedido_id) await run(s.from("pedidos").delete().eq("id", os.pedido_id));
+  // primeiro a OS (ela aponta para o pedido), depois o pedido junto (e os pagamentos dele), pra não sobrar cobrança fantasma
   await run(s.from("ordens_servico").delete().eq("id", id));
+  if (os?.pedido_id) await run(s.from("pedidos").delete().eq("id", os.pedido_id));
   tudo();
   revalidatePath("/producao");
 }
