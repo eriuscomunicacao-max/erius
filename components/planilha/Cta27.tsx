@@ -22,7 +22,7 @@ export function Tracking27() {
         { content_name: PLANILHA.nome, content_ids: [PLANILHA.id], content_type: "product", value: VALOR_27, currency: PLANILHA.moeda },
         eventId
       );
-      enviarCapi("ViewContent", eventId);
+      enviarCapi("ViewContent", eventId, undefined, VALOR_27);
     };
     disparar();
     window.addEventListener("cookies-marketing", disparar); // quando aceitar o aviso de cookies
@@ -54,7 +54,7 @@ function useCheckout() {
       { content_name: PLANILHA.nome, content_ids: [PLANILHA.id], content_type: "product", value: VALOR_27, currency: PLANILHA.moeda, num_items: 1 },
       eventId
     );
-    if (consentido()) enviarCapi("InitiateCheckout", eventId, getClickId());
+    if (consentido()) enviarCapi("InitiateCheckout", eventId, getClickId(), VALOR_27);
   };
 
   return { href, onClick };
