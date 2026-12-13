@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enviarCapi } from "@/lib/meta-capi";
 import { adminDb } from "@/lib/supabase-admin";
-import { CLICK_RE, PLANILHA } from "@/lib/planilha-produto";
+import { CLICK_RE, PLANILHA, VALORES_ACEITOS } from "@/lib/planilha-produto";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +37,8 @@ export async function POST(req: NextRequest) {
   const fbp = txt(b.fbp, 200);
   const fbc = txt(b.fbc, 400);
   const clickId = txt(b.clickId, 60);
+  // valor do preço da página (19,90 ou 27); qualquer outro valor cai no padrão
+  const valor = typeof b.valor === "number" && VALORES_ACEITOS.includes(b.valor) ? b.valor : PLANILHA.valor;
 
   // guarda IP/navegador/fbp/fbc do clique: o webhook de compra usa isso pra casar a venda com o anúncio
   if (evento === "InitiateCheckout" && clickId && CLICK_RE.test(clickId)) {
@@ -57,7 +59,7 @@ export async function POST(req: NextRequest) {
         content_name: PLANILHA.nome,
         content_ids: [PLANILHA.id],
         content_type: "product",
-        value: PLANILHA.valor,
+        value: valor,
         currency: PLANILHA.moeda,
         ...(evento === "InitiateCheckout" ? { num_items: 1 } : {}),
       },
