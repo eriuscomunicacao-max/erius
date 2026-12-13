@@ -28,7 +28,7 @@ export function getFbc() {
 }
 
 /** Manda o mesmo evento para o servidor (CAPI), com o mesmo eventId do navegador. */
-export function enviarCapi(evento: string, eventId: string, clickIdParaSalvar?: string) {
+export function enviarCapi(evento: string, eventId: string, clickIdParaSalvar?: string, valor?: number) {
   try {
     fetch("/api/capi/planilha", {
       method: "POST",
@@ -41,6 +41,7 @@ export function enviarCapi(evento: string, eventId: string, clickIdParaSalvar?: 
         fbp: getFbp(),
         fbc: getFbc(),
         clickId: clickIdParaSalvar,
+        valor,
       }),
     }).catch(() => {});
   } catch {
