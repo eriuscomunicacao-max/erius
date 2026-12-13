@@ -65,13 +65,17 @@ export async function POST(req: NextRequest) {
   const nome = str(c.name);
   const cpf = str(c.docNumber) || str(c.cpf) || str(c.document);
 
+  // valor real do pedido (preço-base, sem a taxa do checkout): 19,90, 27 ou o do order bump. Sem ele, usa o padrão.
+  const base = Number(d.baseAmount);
+  const valorPago = Number.isFinite(base) && base > 0 && base <= 1000 ? Math.round(base * 100) / 100 : PLANILHA.valor;
+
   try {
     const db = adminDb();
 
     // idempotência: a Cakto reenvia se não receber 2xx; cada compra vira só 1 Purchase
     const { data: ja } = await db.from("planilha_compras").select("order_id, enviado").eq("order_id", orderId).maybeSingle();
     if (ja?.enviado) return NextResponse.json({ ok: true, duplicado: true });
-    if (!ja) await db.from("planilha_compras").insert({ order_id: orderId, email: email || null, valor: PLANILHA.valor });
+    if (!ja) await db.from("planilha_compras").insert({ order_id: orderId, email: email || null, valor: valorPago });
 
     // acha o clique de origem (o id pl_... volta em data.sck / data.src)
     const m = JSON.stringify(body).match(CLICK_RE);
@@ -81,7 +85,7 @@ export async function POST(req: NextRequest) {
       clique = data ?? null;
     }
 
-    console.log("cakto-planilha", { orderId, clickIdNoPayload: !!m, cliqueEncontrado: !!clique, fbpDaCakto: !!str(d.fbp), fbcDaCakto: !!str(d.fbc) });
+    console.log("cakto-planilha", { orderId, clickIdNoPayload: !!m, cliqueEncontrado: !!clique, valorPago, baseAmountNoPayload: d.baseAmount !== undefined, fbpDaCakto: !!str(d.fbp), fbcDaCakto: !!str(d.fbc) });
 
     await enviarCapi({
       nome: "Purchase",
@@ -98,7 +102,7 @@ export async function POST(req: NextRequest) {
         fbc: clique?.fbc ?? (str(d.fbc) || null),
       },
       custom: {
-        value: PLANILHA.valor,
+        value: valorPago,
         currency: PLANILHA.moeda,
         content_name: PLANILHA.nome,
         content_ids: [PLANILHA.id],
