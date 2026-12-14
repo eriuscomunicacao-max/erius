@@ -3,7 +3,7 @@ import NovoOrcamento from "@/components/NovoOrcamento";
 import { carregarOrcamentos, carregarProdutos, carregarPadroes } from "@/lib/data";
 import { notFound } from "next/navigation";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-dynamic"; 
 
 // Abre uma cópia do orçamento para editar e salvar como um orçamento NOVO (o original não muda).
 export default async function DuplicarOrcamento({ params }: { params: { id: string } }) {
