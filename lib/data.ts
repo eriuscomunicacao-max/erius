@@ -182,7 +182,9 @@ export async function carregarProdutos() {
 
 export async function carregarPadroes() {
   const { data } = await db().from("config").select("prazo_padrao, pagamento_padrao, validade_dias, adicional_prioridade").maybeSingle();
+  const { data: mk } = await db().from("config").select("markup_revenda").maybeSingle();
   return {
+    markup: Number(mk?.markup_revenda) > 0 ? Number(mk?.markup_revenda) : 30,
     prazo: (data?.prazo_padrao as string | null) ?? "",
     pagamento: (data?.pagamento_padrao as string | null) ?? "",
     validade: Number(data?.validade_dias ?? 15),
