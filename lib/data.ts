@@ -1,7 +1,7 @@
-import "server-only";
+import "server-only"; 
 import { db } from "./supabase";
 import { mesDe, somaMes, mesCurto } from "./format";
-import { LIMITES, NAO_DESPESA } from "./constants";
+import { LIMITES, NAO_DESPESA } from "./constants"; 
 
 export type Pedido = {
   id: string; cliente: string; servico: string; descricao: string | null; quantidade: number;
