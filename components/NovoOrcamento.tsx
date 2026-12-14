@@ -39,9 +39,12 @@ type Item = {
   medOutra?: string;      // medida digitada (ex: 4x1)
   totalTxt?: string;      // valor total do item (sugerido pela tabela, editável)
   totalManual?: boolean;  // true depois que o usuário edita o total
+  custoOn?: boolean;      // "Calcular pelo custo" ligado
+  custoTxt?: string;      // custo unitário
+  margemTxt?: string;     // margem (%) sobre o custo
 };
 
-type Padroes = { prazo: string; pagamento: string; validade: number; adicional: number };
+type Padroes = { prazo: string; pagamento: string; validade: number; adicional: number; markup?: number };
 
 // Formas de pagamento (vira o texto "Forma de pagamento" do PDF)
 const PAG_5050 = "50% na aprovação e 50% na entrega | PIX";
@@ -105,10 +108,10 @@ const nomeDe = (it: Item) =>
   it.etq ? ["Etiqueta", medidaDe(it), it.descricao.trim()].filter(Boolean).join(" ") :
   it.produto_id ? [it.nomeProduto, it.descricao.trim()].filter(Boolean).join(" · ") : it.descricao.trim();
 
-export default function NovoOrcamento({ produtos, padroes, inicial, precos = [] }: { produtos: Produto[]; padroes: Padroes; inicial?: Inicial; precos?: PrecoTabela[] }) {
+export default function NovoOrcamento({ produtos, padroes, inicial, precos = [], duplicar = false }: { produtos: Produto[]; padroes: Padroes; inicial?: Inicial; precos?: PrecoTabela[]; duplicar?: boolean }) {
   const router = useRouter();
-  const editando = !!inicial;
-  const [cliente, setCliente] = useState(inicial?.cliente ?? "");
+  const editando = !!inicial && !duplicar; // duplicar: parte de um orçamento existente, mas salva como NOVO
+  const [cliente, setCliente] = useState(duplicar ? "" : inicial?.cliente ?? "");
   const [itens, setItens] = useState<Item[]>(() =>
     (inicial?.itens ?? []).map((it) => {
       const lote = !!it.medidas;
@@ -194,6 +197,38 @@ export default function NovoOrcamento({ produtos, padroes, inicial, precos = [] 
     );
   }
 
+  // preço = custo × (1 + margem/100). Só preenche o preço do item; o resto do fluxo não muda.
+  function calcularPreco(i: number, custoTxt: string, margemTxt: string) {
+    const custo = parseBR(custoTxt);
+    const preco = custo > 0 ? r2(custo * (1 + parseBR(margemTxt) / 100)) : 0;
+    mudar(i, { custoTxt, margemTxt, precoTxt: preco ? txtBR(preco) : "" });
+  }
+  const margemPadrao = txtBR(padroes.markup ?? 30) || "30";
+  const blocoCusto = (it: Item, i: number) => (
+    <div className="col-span-2 md:col-span-12">
+      {!it.custoOn ? (
+        <button type="button" className="text-xs text-ciano hover:underline" onClick={() => mudar(i, { custoOn: true, margemTxt: it.margemTxt ?? margemPadrao })}>
+          Calcular pelo custo
+        </button>
+      ) : (
+        <div className="flex flex-wrap items-end gap-2 rounded-lg border border-line p-2">
+          <div className="w-32">
+            <label className="rotulo">Custo (R$)</label>
+            <input className="campo" inputMode="decimal" value={it.custoTxt ?? ""} onChange={(e) => calcularPreco(i, e.target.value, it.margemTxt ?? margemPadrao)} placeholder="0,00" />
+          </div>
+          <div className="w-28">
+            <label className="rotulo">Margem (%)</label>
+            <input className="campo" inputMode="decimal" value={it.margemTxt ?? margemPadrao} onChange={(e) => calcularPreco(i, it.custoTxt ?? "", e.target.value)} />
+          </div>
+          <p className="pb-2 text-xs text-mute">
+            {parseBR(it.custoTxt ?? "") > 0 ? <>Preço = custo + {it.margemTxt ?? margemPadrao}% = <strong className="text-ink"><Valor>{brl(parseBR(it.precoTxt))}</Valor></strong></> : "Informe o custo: o preço sai com a sua margem em cima."}
+          </p>
+          <button type="button" className="pb-2 text-xs text-mute hover:underline" onClick={() => mudar(i, { custoOn: false })}>Fechar</button>
+        </div>
+      )}
+    </div>
+  );
+
   const total = itens.reduce((s, i) => s + totalDe(i), 0);
   const valorEnvio = envio === "sim" ? Math.max(0, parseBR(envioTxt)) : 0;
   const totalGeral = r2(total + valorEnvio);
@@ -257,6 +292,10 @@ export default function NovoOrcamento({ produtos, padroes, inicial, precos = [] 
         return;
       }
       await criarOrcamento(fd);
+      if (duplicar) {
+        router.push("/orcamentos");
+        return;
+      }
       setCliente("");
       setItens([]);
       formRef.current?.reset();
@@ -281,7 +320,7 @@ export default function NovoOrcamento({ produtos, padroes, inicial, precos = [] 
         </div>
         <div>
           <label className="rotulo" htmlFor="data">Data</label>
-          <input id="data" name="data" type="date" defaultValue={inicial?.data ?? new Date().toISOString().slice(0, 10)} className="campo" />
+          <input id="data" name="data" type="date" defaultValue={(!duplicar && inicial?.data) || new Date().toISOString().slice(0, 10)} className="campo" />
         </div>
         <div>
           <label className="rotulo" htmlFor="validade_dias">Validade (dias)</label>
@@ -484,6 +523,7 @@ export default function NovoOrcamento({ produtos, padroes, inicial, precos = [] 
                     );
                   })()}
                 </div>
+                {blocoCusto(it, i)}
               </li>
             ) : (
               <li key={i} className="grid grid-cols-2 gap-2 p-3 md:grid-cols-12">
@@ -525,6 +565,7 @@ export default function NovoOrcamento({ produtos, padroes, inicial, precos = [] 
                     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
                   </button>
                 </div>
+                {blocoCusto(it, i)}
               </li>
             ))}
           </ul>
@@ -556,7 +597,7 @@ export default function NovoOrcamento({ produtos, padroes, inicial, precos = [] 
         <button type="submit" disabled={salvando} className="botao disabled:opacity-60">
           {salvando ? "Salvando..." : editando ? "Salvar alterações" : "Salvar orçamento"}
         </button>
-        {editando && <a href="/orcamentos" className="botao2">Cancelar</a>}
+        {(editando || duplicar) && <a href="/orcamentos" className="botao2">Cancelar</a>}
       </div>
     </form>
   );
