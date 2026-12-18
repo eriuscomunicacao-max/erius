@@ -46,8 +46,9 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   const { data: itensRaw } = await s.from("orcamento_itens").select("*").eq("orcamento_id", id).order("ordem");
   const itens = (itensRaw ?? []).map((i) => ({ ...i, valor_unitario: Number(i.valor_unitario), valor_total: Number(i.valor_total) }));
 
+  const numero = String(orc.numero).padStart(4, "0");
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`Proposta Comercial - ${orc.cliente}`);
+  pdf.setTitle(`Proposta Comercial ${numero} - ${orc.cliente}`);
   const W = mm(210), H = mm(297), M = mm(20);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const reg = await pdf.embedFont(StandardFonts.Helvetica);
@@ -111,7 +112,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   let y = topoConteudo - mm(18);
   drawText("PROPOSTA COMERCIAL", M, y, { size: 22, font: bold, color: PRETO });
   page.drawLine({ start: { x: M, y: y - mm(3) }, end: { x: M + mm(58), y: y - mm(3) }, thickness: 1.3, color: PRIM });
-  drawText(dataExtenso(orc.data), M, y - mm(9), { size: 9, color: CINZA });
+  drawText(`Nº ${numero}  ·  ${dataExtenso(orc.data)}`, M, y - mm(9), { size: 9, color: CINZA });
 
   y -= mm(24);
   page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.7, color: LINHA });
@@ -231,7 +232,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   return new NextResponse(Buffer.from(bytes), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="Proposta_${orc.cliente.replace(/\s+/g, "_")}.pdf"`,
+      "Content-Disposition": `inline; filename="Proposta_${numero}_${orc.cliente.replace(/\s+/g, "_")}.pdf"`,
     },
   });
 }
